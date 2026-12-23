@@ -21,7 +21,7 @@ storage and move data in or out of the `BitArray` type with no cost.
 
 As a convenience, the [`BitArr!`] type-constructor macro can produce correct
 type definitions from an exact bit count and your memory-layout type parameters.
-Values of that type can then be built from the [`bitarr!`] *value*-constructor
+Values of that type can then be built from the [`bitarr!`](macro@crate::bitarr) *value*-constructor
 macro:
 
 ```rust
@@ -104,5 +104,4 @@ impl HasBitfields {
 [`BitBox`]: crate::boxed::BitBox
 [`BitSlice`]: crate::slice::BitSlice
 [`BitVec`]: crate::vec::BitVec
-[`bitarr!`]: macro@crate::bitarr
 [`std::bitset<N>`]: https://en.cppreference.com/w/cpp/utility/bitset
