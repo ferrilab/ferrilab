@@ -48,6 +48,21 @@ The `static`/`mut` modifiers may be individually present or absent independently
 of the type-parameter pair. The pair must be either both absent or both present
 together.
 
+`static Cell<...>` without `mut` is not supported. `Cell` is not thread-safe,
+and an immutable static integer buffer cannot be converted into mutable `Cell`
+storage. Use a local `Cell` buffer, or an atomic storage type for a shared
+mutable static buffer.
+
+```rust,compile_fail
+use bitvec::prelude::*;
+let bits = bits![static Cell<u8>, Lsb0; 0; 8];
+```
+
+```rust,compile_fail
+use bitvec::prelude::*;
+let bits = bits![static Cell<u8>, Lsb0; 0, 1];
+```
+
 > Previous versions of `bitvec` supported $order`-only arguments. This has been
 > removed for clarity of use and ease of implementation.
 
@@ -93,7 +108,7 @@ let b: &BitSlice = bits![1; 5];
 assert_eq!(b.len(), 5);
 
 let c = bits![u16, Lsb0; 0, 1, 0, 0, 1];
-let d = bits![static Cell<u16>, Msb0; 1; 10];
+let d = bits![Cell<u16>, Msb0; 1; 10];
 let e = unsafe { bits![static mut u32, LocalBits; 0; 15] };
 let f = bits![RadiumU32, Msb0; 1; 20];
 ```
