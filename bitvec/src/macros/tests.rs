@@ -78,13 +78,11 @@ fn constexpr_macros() {
 		unsafe { bits!(static mut Cell<u32>, Msb0; 1, 0, 1, 1, 0) };
 	let _: &'static mut BitSlice = unsafe { bits!(static mut 1, 0, 1, 1, 0) };
 
-	let _: &'static BitSlice<Cell<u16>, Msb0> =
-		bits!(static Cell<u16>, Msb0; 1; 20);
+	let _: &BitSlice<Cell<u16>, Msb0> = bits!(Cell<u16>, Msb0; 1; 20);
 	let _: &'static BitSlice<u32, Lsb0> = bits!(static u32, Lsb0; 1, 0, 1, 1, 0);
 	let _: &'static BitSlice = bits!(static 1; 20);
 
-	let _: &'static BitSlice<Cell<u16>, Msb0> =
-		bits!(static Cell<u16>, Msb0; 1, 0, 1, 1, 0);
+	let _: &BitSlice<Cell<u16>, Msb0> = bits!(Cell<u16>, Msb0; 1, 0, 1, 1, 0);
 	let _: &'static BitSlice<u32, Msb0> = bits!(static u32, Msb0; 1, 0, 1, 1, 0);
 	let _: &'static BitSlice = bits!(static 1, 0, 1, 1, 0);
 }

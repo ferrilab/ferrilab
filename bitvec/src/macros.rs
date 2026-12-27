@@ -210,32 +210,10 @@ macro_rules! bits {
 	}};
 
 	(static Cell<$store:ident>, $order:ty; $val:expr; $len:expr) => {{
-		use $crate::macros::internal::core;
-		type Celled = core::cell::Cell<$store>;
-		static DATA: $crate::BitArr!(for $len, in $store, $order) =
-			$crate::bitarr!(const $store, $order; $val; $len);
-		unsafe {
-			&*(
-				DATA.get_unchecked(.. $len)
-					as *const $crate::slice::BitSlice<$store, $order>
-					as *const $crate::slice::BitSlice<Celled, $order>
-			)
-		}
+		$crate::macros::internal::core::compile_error!("static Cell storage is not supported; use local Cell storage or a static atomic type");
 	}};
 	(static Cell<$store:ident>, $order:ident; $($val:expr),* $(,)?) => {{
-		use $crate::macros::internal::core;
-		type Celled = core::cell::Cell<$store>;
-		const BITS: usize = $crate::__count!($($val),*);
-
-		static DATA: $crate::BitArr!(for BITS, in $store, $order) =
-			$crate::bitarr!(const $store, $order; $($val),*);
-		unsafe {
-			&*(
-				DATA.get_unchecked(.. BITS)
-					as *const $crate::slice::BitSlice<$store, $order>
-					as *const $crate::slice::BitSlice<Celled, $order>
-			)
-		}
+		$crate::macros::internal::core::compile_error!("static Cell storage is not supported; use local Cell storage or a static atomic type");
 	}};
 
 	(static $store:ident, $order:ident; $val:expr; $len:expr) => {{
