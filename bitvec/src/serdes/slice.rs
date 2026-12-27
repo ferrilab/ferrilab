@@ -111,6 +111,13 @@ where O: BitOrder
 			FIELDS,
 			BitSeqVisitor::<u8, O, &'de [u8], Self, _>::new(
 				|data, head, bits| unsafe {
+					let live = data.len().saturating_mul(bits_of::<u8>());
+					let fits = (head.into_inner() as usize)
+						.checked_add(bits)
+						.map_or(false, |need| need <= live);
+					if !fits {
+						return Err(BitSpanError::TooLong(bits));
+					}
 					BitSpan::new(data.as_ptr().into_address(), head, bits)
 						.map(|span| BitSpan::into_bitslice_ref(span))
 				},
@@ -214,7 +221,11 @@ where
 		let bits = self.bits.take().ok_or_else(|| E::missing_field("bits"))?;
 		let data = self.data.take().ok_or_else(|| E::missing_field("data"))?;
 
-		(self.func)(data, head, bits as usize).map_err(|_| todo!())
+		let bits = usize::try_from(bits)
+			.map_err(|_| E::custom("bit length exceeds usize::MAX"))?;
+		(self.func)(data, head, bits).map_err(|error| {
+			E::custom(format_args!("invalid BitSeq: {error:?}"))
+		})
 	}
 }
 
