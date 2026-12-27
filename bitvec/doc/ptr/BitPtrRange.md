@@ -14,6 +14,11 @@ own that both bit-pointers be derived from the same provenance region. It is
 safe to construct and use with any pair of bit-pointers; however, the
 bit-pointers it *produces* are, necessarily, `unsafe` to use.
 
+An equal or descending endpoint pair is empty, as with `Range`. The length is
+the numerical distance between the endpoints, measured in bits. Querying the
+length or advancing an iterator panics if that distance exceeds `usize::MAX`;
+such a range cannot satisfy the `ExactSizeIterator` contract.
+
 ## Original
 
 [`Range<*bool>`][`Range`]

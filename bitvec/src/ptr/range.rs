@@ -29,6 +29,10 @@ use super::{
 };
 use crate::{
 	devel as dvl,
+	mem::{
+		self,
+		BitRegister,
+	},
 	order::{
 		BitOrder,
 		Lsb0,
@@ -85,7 +89,7 @@ where
 		start .. end
 	}
 
-	/// Tests if the range is empty (the distance between bit-pointers is `0`).
+	/// Tests if the start is at or beyond the end of the range.
 	///
 	/// ## Original
 	///
@@ -111,7 +115,7 @@ where
 	/// ```
 	#[inline]
 	pub fn is_empty(&self) -> bool {
-		self.start == self.end
+		self.start >= self.end
 	}
 
 	/// Tests if a given bit-pointer is contained within the range.
@@ -320,7 +324,7 @@ where
 
 	#[inline]
 	fn next(&mut self) -> Option<Self::Item> {
-		if Self::is_empty(&*self) {
+		if self.len() == 0 {
 			return None;
 		}
 		Some(self.take_front())
@@ -332,7 +336,15 @@ where
 			self.start = self.end;
 			return None;
 		}
-		self.start = unsafe { self.start.add(n) };
+		// Split the unsigned bit count before converting its remainder to an
+		// isize. The endpoints need not belong to the same allocation.
+		let (carry, bit) = self
+			.start
+			.bit()
+			.offset((n & <T::Mem as BitRegister>::MASK as usize) as isize);
+		let elts = (n >> <T::Mem as BitRegister>::INDX) + carry as usize;
+		self.start = BitPtr::new(self.start.address().wrapping_add(elts), bit)
+			.expect("whole-element pointer steps preserve alignment");
 		Some(self.take_front())
 	}
 }
@@ -345,7 +357,7 @@ where
 {
 	#[inline]
 	fn next_back(&mut self) -> Option<Self::Item> {
-		if Self::is_empty(&*self) {
+		if self.len() == 0 {
 			return None;
 		}
 		Some(self.take_back())
@@ -357,7 +369,14 @@ where
 			self.end = self.start;
 			return None;
 		}
-		let out = unsafe { self.end.sub(n.wrapping_add(1)) };
+		let count = n + 1;
+		let (carry, bit) = self.end.bit().offset(
+			-((count & <T::Mem as BitRegister>::MASK as usize) as isize),
+		);
+		let elts =
+			(count >> <T::Mem as BitRegister>::INDX) + usize::from(carry != 0);
+		let out = BitPtr::new(self.end.address().wrapping_sub(elts), bit)
+			.expect("whole-element pointer steps preserve alignment");
 		self.end = out;
 		Some(out)
 	}
@@ -371,7 +390,25 @@ where
 {
 	#[inline]
 	fn len(&self) -> usize {
-		(unsafe { self.end.offset_from(self.start) }) as usize
+		if Self::is_empty(self) {
+			return 0;
+		}
+		// Raw pointer ranges explicitly allow unrelated allocations. Compute
+		// their numerical distance without requiring shared provenance.
+		let mut bytes = (self.end.address().to_const() as usize)
+			- (self.start.address().to_const() as usize);
+		let start = self.start.bit().into_inner() as usize;
+		let mut end = self.end.bit().into_inner() as usize;
+		if end < start {
+			// Borrow before multiplying: the final bit distance can fit even
+			// when the unadjusted byte distance multiplied by eight would not.
+			bytes -= core::mem::size_of::<T::Mem>();
+			end += mem::bits_of::<T::Mem>();
+		}
+		bytes
+			.checked_mul(8)
+			.and_then(|bits| bits.checked_add(end - start))
+			.expect("bit-pointer range length exceeds usize::MAX")
 	}
 }
 
